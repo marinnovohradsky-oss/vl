@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ČESKO: Hra o moc (1989–2030+) — War-Room v10</title>
+  <script>
+    // Okamžitý globální error guard (běží ještě před parsováním zbytku stránky)
+    (function () {
+      var lastErr = '';
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+      function showOverlay(title, detail) {
+        try {
+          lastErr = title + '\n' + detail;
+          var el = document.getElementById('wr-err-overlay');
+          if (!el) {
+            el = document.createElement('div');
+            el.id = 'wr-err-overlay';
+            el.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(4,7,14,0.96);color:#f1f5f9;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;display:flex;align-items:center;justify-content:center;';
+            (document.body || document.documentElement).appendChild(el);
+          }
+          el.innerHTML =
+            '<div style="max-width:780px;width:100%;background:#0c1424;border:1px solid #ef4444;border-radius:14px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,0.85);">' +
+              '<div style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#f87171;">War-Room Error Guard</div>' +
+              '<h2 style="margin:6px 0 10px;font-size:19px;color:#fff;">' + esc(title) + '</h2>' +
+              '<pre style="margin:0;background:#030711;border:1px solid #1e293b;border-radius:10px;padding:12px;color:#fca5a5;font-size:12px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word;">' + esc(detail) + '</pre>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">' +
+                '<button id="wr-err-copy" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;">Kopírovat chybu</button>' +
+                '<button id="wr-err-reset" style="background:#dc2626;color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;">Reset uložená data (localStorage.clear)</button>' +
+                '<button id="wr-err-reload" style="background:#0284c7;color:#fff;border:none;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;">Znovu načíst</button>' +
+              '</div>' +
+              '<div id="wr-err-msg" style="margin-top:8px;font-size:12px;color:#38bdf8;"></div>' +
+            '</div>';
+          document.getElementById('wr-err-copy').onclick = function () {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = lastErr;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              document.getElementById('wr-err-msg').textContent = 'Chyba zkopírována.';
+            } catch (e) {}
+          };
+          document.getElementById('wr-err-reset').onclick = function () {
+            try { localStorage.clear(); } catch (e) {}
+            try { sessionStorage.clear(); } catch (e) {}
+            location.reload();
+          };
+          document.getElementById('wr-err-reload').onclick = function () { location.reload(); };
+        } catch (e) {}
+      }
+      window.onerror = function (msg, src, line, col, err) {
+        var detail = (src ? src + ':' + line + ':' + col + '\n' : '') + (err && err.stack ? err.stack : String(msg || 'Chyba'));
+        showOverlay('Neošetřená chyba (window.onerror)', detail);
+        return true;
+      };
+      window.addEventListener('unhandledrejection', function (ev) {
+        var r = ev && ev.reason;
+        var detail = r && r.stack ? r.stack : (r && r.message ? r.message : String(r || 'Unhandled rejection'));
+        showOverlay('Asynchronní chyba (unhandledrejection)', detail);
+      });
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #040812;
+      --panel: #0b1424;
+      --elev: #111e35;
+      --input: #060b16;
+      --border: #1d3254;
+      --border-hi: #38629f;
+      --text: #e8f1fc;
+      --muted: #8ea6cb;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --bad: #ef4444;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh; overflow-x: hidden;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.10), transparent 42%),
+        radial-gradient(circle at 85% 10%, rgba(167, 139, 250, 0.08), transparent 40%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+    .shell { position: relative; z-index: 1; max-width: 1480px; margin: 0 auto; padding: 14px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(135deg, rgba(15, 29, 54, 0.96), rgba(7, 13, 24, 0.98));
+      border: 1px solid var(--border-hi); border-radius: 14px; padding: 13px 17px; margin-bottom: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .led { width: 11px; height: 11px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 12px var(--ok); flex: 0 0 auto; }
+    .led.warn { background: var(--warn); box-shadow: 0 0 12px var(--warn); }
+    .led.bad { background: var(--bad); box-shadow: 0 0 12px var(--bad); }
+    .brand-title { font-size: 16.5px; font-weight: 850; letter-spacing: 0.04em; text-transform: uppercase; }
+    .brand-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+    .tab-btn {
+      background: rgba(11, 20, 36, 0.92); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border-hi); }
+    .tab-btn.active {
+      background: linear-gradient(180deg, #1d3f6e, #0f2442); color: #fff;
+      border-color: var(--cyan); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3);
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(13, 24, 44, 0.95), rgba(7, 13, 24, 0.98));
+      border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .card-title { margin: 0; font-size: 12.5px; font-weight: 850; text-transform: uppercase; letter-spacing: 0.07em; color: #dbeafe; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; }
+    @media (max-width: 1120px) { .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1020px) { .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .kpi { background: rgba(17, 30, 53, 0.88); border: 1px solid rgba(56, 98, 159, 0.45); border-radius: 10px; padding: 10px 12px; }
+    .kpi-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 18px; font-weight: 850; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .cyan { color: var(--cyan); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 750; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.72);
+    }
+    .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(20, 83, 45, 0.35); }
+    .pill.warn { color: #fde047; border-color: rgba(234, 179, 8, 0.45); background: rgba(113, 63, 18, 0.35); }
+    .pill.bad { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(127, 29, 29, 0.35); }
+    .pill.cyan { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(12, 74, 110, 0.4); }
+
+    .btn {
+      background: var(--elev); color: var(--text); border: 1px solid var(--border-hi);
+      border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 750; cursor: pointer; transition: all 0.14s ease;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn.primary { background: linear-gradient(180deg, #0284c7, #0369a1); border-color: #38bdf8; color: #fff; }
+    .btn.amber { background: linear-gradient(180deg, #d97706, #b45309); border-color: #fbbf24; color: #fff; }
+    .btn.danger { background: linear-gradient(180deg, #dc2626, #991b1b); border-color: #f87171; color: #fff; }
+    .btn.ok { background: linear-gradient(180deg, #16a34a, #15803d); border-color: #4ade80; color: #fff; }
+    .btn.sm { padding: 5px 9px; font-size: 11px; }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%; background: var(--input); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; margin-top: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .party-card {
+      background: var(--elev); border: 1px solid var(--border); border-radius: 11px; padding: 12px;
+      cursor: pointer; transition: all 0.14s ease; text-align: left; width: 100%; color: var(--text);
+    }
+    .party-card:hover { border-color: var(--border-hi); }
+    .party-card.active {
+      border-color: var(--cyan); background: linear-gradient(180deg, rgba(2, 132, 199, 0.24), rgba(17, 30, 53, 0.98));
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .headline { background: var(--elev); border: 1px solid var(--border); border-left: 4px solid var(--cyan); border-radius: 10px; padding: 10px 12px; }
+    .headline.tabloid { border-left-color: var(--amber); }
+    .headline.foreign { border-left-color: var(--violet); }
+    .headline-src { font-size: 10px; text-transform: uppercase; font-weight: 850; color: var(--muted); letter-spacing: 0.05em; }
+    .headline-txt { font-size: 12.5px; font-weight: 650; margin-top: 3px; }
+
+    .bar { width: 100%; height: 8px; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(71, 85, 105, 0.45); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 999px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); text-align: left; }
+    th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .box { background: rgba(17, 30, 53, 0.72); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+    .opt { text-align: left; background: rgba(7, 12, 23, 0.94); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; color: var(--text); cursor: pointer; font-size: 12px; }
+    .opt:hover { border-color: var(--cyan); }
+    .opt.picked { border-color: var(--ok); background: rgba(20, 83, 45, 0.35); }
+
+    .toast {
+      background: rgba(14, 116, 144, 0.25); border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+      font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .coalition-box {
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.45), rgba(15, 23, 42, 0.94));
+      border: 1px solid var(--amber); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+    }
+    .log-row { padding: 8px 10px; border-left: 3px solid var(--border-hi); background: rgba(15, 23, 42, 0.7); border-radius: 0 8px 8px 0; margin-bottom: 7px; font-size: 12px; }
+    .vote-anim { animation: pulseVote 0.4s ease; }
+    @keyframes pulseVote { 0% { transform: scale(0.985); opacity: 0.65; } 100% { transform: scale(1); opacity: 1; } }
+    .seg-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .seg-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--input); color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .seg-btn.active { border-color: var(--cyan); color: #fff; background: rgba(2, 132, 199, 0.28); }
+  </style>
+</head>
+<body>
+  <div id="app" class="shell"></div>
+  <input type="file" id="json-import-file" accept=".json,application/json" style="display:none;">
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'cesko_hra_o_moc_v10';
+      var SCHEMA_VERSION = 10;
+
+      var TABS = [
+        { id: 'overview', label: '1. Přehled & Rozhodnutí' },
+        { id: 'budget', label: '2. Rozpočet, dluh & věřitelé' },
+        { id: 'cnb', label: '3. ČNB & Sazby' },
+        { id: 'coalition', label: '4. Strany, vláda & koalice' },
+        { id: 'law', label: '5. Vlastní zákon & Daně' },
+        { id: 'elections', label: '6. Volby' },
+        { id: 'migration', label: '7. Migrace & Demografie' },
+        { id: 'eu', label: '8. EU, Euro & Evropa (10)' },
+        { id: 'brands', label: '9. Značky, FDI & Průmysl' },
+        { id: 'chronicle', label: '10. Kronika & Odkaz' }
+      ];
+
+      var CHAPTERS = [
+        { key: 'pensions', label: 'Důchody', base: 245, readiness: 72 },
+        { key: 'infra', label: 'Infrastruktura', base: 98, readiness: 58 },
+        { key: 'edu', label: 'Školství', base: 112, readiness: 66 },
+        { key: 'health', label: 'Zdravotnictví', base: 128, readiness: 70 },
+        { key: 'defense', label: 'Obrana', base: 72, readiness: 54 },
+        { key: 'security', label: 'Bezpečnost', base: 68, readiness: 69 },
+        { key: 'social', label: 'Sociální / Rodina', base: 84, readiness: 64 }
+      ];
+
+      var SECTORS = [
+        { key: 'it', label: 'IT / Tech', mult: 1.58 },
+        { key: 'finance', label: 'Finance', mult: 1.44 },
+        { key: 'industry', label: 'Průmysl', mult: 1.04 },
+        { key: 'health', label: 'Zdravotnictví', mult: 1.18 },
+        { key: 'edu', label: 'Školství', mult: 0.94 },
+        { key: 'gov', label: 'Veřejná správa', mult: 0.98 },
+        { key: 'trade', label: 'Obchod & služby', mult: 0.86 }
+      ];
+
+      var MINISTRIES = [
+        'Finance', 'Vnitro', 'Doprava', 'Práce a sociální věci',
+        'Zdravotnictví', 'Školství', 'Obrana', 'Zahraničí', 'Průmysl a obchod'
+      ];
+
+      var PARTIES_BASE = [
+        {
+          id: 'SPOLU', name: 'SPOLU', color: '#3b82f6', ideology: 'Středopravice / Pro-EU',
+          pros: 'Důvěra trhů, západní kotva, čerpání EU.',
+          cons: 'Sociální tření, pomalejší PR reakce.',
+          redLine: 'Zvýšení daní z příjmu a odchod z EU',
+          seats: 56, votesPct: 28, trust: 58,
+          prefs: { tax: -0.8, euro: 0.9, mig: 0.2, debt: -0.9, cuts: 0.7 }
+        },
+        {
+          id: 'ANO', name: 'ANO', color: '#2563eb', ideology: 'Technokratický populismus',
+          pros: 'Rychlé zásahy, silný marketing, oslovení regionů.',
+          cons: 'Střet zájmů, napětí s institucemi.',
+          redLine: 'Rychlé euro a škrty bez kompenzací',
+          seats: 54, votesPct: 27, trust: 63,
+          prefs: { tax: -0.3, euro: -0.7, mig: -0.4, debt: 0.3, cuts: -0.8 }
+        },
+        {
+          id: 'PIRATI', name: 'Piráti', color: '#10b981', ideology: 'Liberální / Digitální',
+          pros: 'Digitalizace, města, protikorupční tlak.',
+          cons: 'Slabší opora u seniorů a venkova.',
+          redLine: 'Omezení právního státu a cenzura',
+          seats: 22, votesPct: 11, trust: 50,
+          prefs: { tax: 0.1, euro: 0.8, mig: 0.7, debt: -0.2, cuts: 0.2 }
+        },
+        {
+          id: 'STAN', name: 'STAN', color: '#f59e0b', ideology: 'Regionální liberalismus',
+          pros: 'Stabilita obcí, školy, místní správa.',
+          cons: 'Komunální kauzy, tlak na dotace.',
+          redLine: 'Odebrání daňových výnosů obcím',
+          seats: 26, votesPct: 13, trust: 55,
+          prefs: { tax: -0.2, euro: 0.6, mig: 0.3, debt: -0.3, cuts: -0.1 }
+        },
+        {
+          id: 'ZELENI', name: 'Zelení', color: '#16a34a', ideology: 'Zelený proud / Města & klima',
+          pros: 'Moderní energetika, čistá doprava, městské investice.',
+          cons: 'Tlak na náklady průmyslu a fosilní zdroje.',
+          redLine: 'Zastavení klimatických cílů a masivní dálniční beton',
+          seats: 18, votesPct: 9, trust: 49,
+          prefs: { tax: 0.35, euro: 0.75, mig: 0.65, debt: -0.25, cuts: 0.15 }
+        },
+        {
+          id: 'SPD', name: 'SPD', color: '#ef4444', ideology: 'Národní konzervatismus',
+          pros: 'Mobilizace proti migraci a cenám.',
+          cons: 'Izolace v EU, riziko auditů a vratek.',
+          redLine: 'Povinné kvóty a přijetí eura',
+          seats: 24, votesPct: 12, trust: 46,
+          prefs: { tax: -0.5, euro: -1.0, mig: -1.0, debt: 0.1, cuts: -0.6 }
+        }
+      ];
+
+      var EU_10_STATES = [
+        { name: 'Německo', group: 'Soused (EU)', gdp: 1.1, inf: 2.3, debt: 63.4, wage: 3.1, euro: 'EUR' },
+        { name: 'Slovensko', group: 'Soused (EU)', gdp: 2.1, inf: 3.2, debt: 59.1, wage: 4.0, euro: 'EUR' },
+        { name: 'Polsko', group: 'Soused (EU)', gdp: 3.4, inf: 3.8, debt: 54.2, wage: 6.2, euro: 'PLN' },
+        { name: 'Rakousko', group: 'Soused (EU)', gdp: 1.3, inf: 2.5, debt: 78.6, wage: 2.9, euro: 'EUR' },
+        { name: 'Maďarsko', group: 'Střední Evropa', gdp: 1.9, inf: 4.1, debt: 73.5, wage: 5.1, euro: 'HUF' },
+        { name: 'Švédsko', group: 'Severní EU', gdp: 1.8, inf: 2.0, debt: 33.8, wage: 3.3, euro: 'SEK' },
+        { name: 'Francie', group: 'Západní EU', gdp: 1.2, inf: 2.1, debt: 112.4, wage: 2.8, euro: 'EUR' },
+        { name: 'Nizozemsko', group: 'Západní EU', gdp: 1.7, inf: 2.7, debt: 46.8, wage: 4.4, euro: 'EUR' },
+        { name: 'Dánsko', group: 'Severní EU', gdp: 2.2, inf: 1.9, debt: 31.2, wage: 3.9, euro: 'DKK' },
+        { name: 'Irsko', group: 'Západní EU', gdp: 3.9, inf: 1.8, debt: 43.1, wage: 3.6, euro: 'EUR' }
+      ];
+
+      var CITIES_BASE = [
+        { name: 'Praha', unemp: 2.6, invest: 82, mood: 64 },
+        { name: 'Brno', unemp: 3.4, invest: 70, mood: 61 },
+        { name: 'Ostrava', unemp: 6.2, invest: 52, mood: 45 },
+        { name: 'Plzeň', unemp: 3.5, invest: 66, mood: 58 },
+        { name: 'Liberec', unemp: 4.7, invest: 54, mood: 52 },
+        { name: 'Karlovy Vary', unemp: 5.4, invest: 46, mood: 47 },
+        { name: 'Ústí nad Labem', unemp: 6.9, invest: 44, mood: 42 },
+        { name: 'Zlín', unemp: 4.1, invest: 59, mood: 56 }
+      ];
+
+      function escapeHtml(v) {
+        return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+      function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+      function fmt(n, d) {
+        var dec = typeof d === 'number' ? d : 1;
+        return Number.isFinite(n) ? n.toLocaleString('cs-CZ', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : '0';
+      }
+      function curr() { return 'Kč'; }
+      function eraLabel(year) { return year <= 1992 ? 'ČSFR (přepočet v Kč)' : 'ČR (Kč)'; }
+
+      function bench(year) {
+        if (year <= 1992) return { pop: 10360000, workers: 5150000, pensioners: 2560000, wage: 3170, pension: 1480 };
+        if (year <= 1999) return { pop: 10280000, workers: 4780000, pensioners: 2630000, wage: 11800, pension: 5650 };
+        if (year <= 2009) return { pop: 10420000, workers: 4860000, pensioners: 2710000, wage: 23300, pension: 9950 };
+        if (year <= 2019) return { pop: 10650000, workers: 4990000, pensioners: 2860000, wage: 34100, pension: 14400 };
+        return { pop: 10860000, workers: 4960000, pensioners: 2910000, wage: 46200, pension: 20600 };
+      }
+
+      function makeDecisions() {
+        return [
+          {
+            id: 'transform', title: 'Transformace, daně a privatizace',
+            dilemma: 'Rychlá liberalizace cen a majetku vs. opatrný přechod.',
+            options: [
+              { id: 'shock', label: 'Šoková liberalizace', effect: 'Rychlejší HDP, vyšší inflace, tlak na ANO/SPD.', cap: -8, pref: { tax: -0.5, debt: -0.4 } },
+              { id: 'gradual', label: 'Pozvolný přechod', effect: 'Klidnější sociální klima, vyvážené preference.', cap: -3, pref: { tax: 0.1, debt: 0.1 } },
+              { id: 'deal', label: 'Zákulisní obchod', effect: 'Riziko auditů a kauz, pád důvěry Pirátů.', cap: -10, pref: { debt: 0.5, cuts: -0.5 } }
+            ]
+          },
+          {
+            id: 'prices', title: 'Cenové stropy a energie',
+            dilemma: 'Jak tlumit růst nákladů domácností?',
+            options: [
+              { id: 'cap', label: 'Zastropovat ceny', effect: 'Úleva lidem, vyšší schodek, plus pro ANO/SPD.', cap: -8, pref: { cuts: -0.9, debt: 0.7 } },
+              { id: 'market', label: 'Tržní ceny + pomoc', effect: 'Menší deformace trhu, plus pro SPOLU/Piráty.', cap: -4, pref: { cuts: 0.4, debt: -0.3 } }
+            ]
+          },
+          {
+            id: 'security', title: 'Instituce, právní stát a audity',
+            dilemma: 'Posílit audity, nezávislost justice a čerpání EU?',
+            options: [
+              { id: 'reform', label: 'Reforma a audity', effect: 'Vyšší důvěra EU, nižší riziko vratek.', cap: -6, pref: { euro: 0.6, mig: 0.2 } },
+              { id: 'status', label: 'Zachovat pořádek', effect: 'Nižší tření v koalici, pomalejší EU.', cap: -2, pref: { euro: -0.3, mig: -0.2 } }
+            ]
+          }
+        ];
+      }
+
+      function createInitialState() {
+        var budget = {};
+        CHAPTERS.forEach(function (c) { budget[c.key] = { amount: c.base, readiness: c.readiness }; });
+        var parties = PARTIES_BASE.map(function (p) {
+          return Object.assign({}, p, { inCoalition: p.id === 'SPOLU' || p.id === 'STAN' });
+        });
+        var cabinet = {};
+        MINISTRIES.forEach(function (m, i) { cabinet[m] = i < 5 ? 'SPOLU' : (i < 7 ? 'STAN' : 'ZELENI'); });
+        return {
+          version: SCHEMA_VERSION,
+          started: false,
+          activeTab: 'overview',
+          toast: 'Terminál v10 připraven (demografie, Asie, FDI, daně a peněženka voličů).',
+          meta: {
+            year: 1989,
+            difficulty: 'Normální',
+            playerName: 'Petr Novák',
+            style: 'Pragmatický reformátor',
+            playerPartyId: 'SPOLU',
+            regime: 'ČSFR → ČR (v Kč)',
+            inOpposition: false,
+            coalitionNegotiation: null
+          },
+          macro: {
+            gdpGrowth: 1.8, inflation: 3.4, deficitPct: -1.4, debtMld: 180,
+            debtPctGdp: 19.5, debtInterestPct: 4.6, unemployment: 2.1,
+            politicalCapital: 68, capitalDelta: 0, priceCapActive: false,
+            taxIncomePct: 15, euFundsAbsorption: 64, euAuditRisk: 22,
+            euroStatus: 'Sledování kritérií', eurCzkRate: 25.2,
+            revenueMld: 805,
+            creditors: { domesticBanksMld: 75, euBondsMld: 68, bilateralMld: 37 }
+          },
+          series: { years: [1989], gdp: [1.8], inflation: [3.4], debtPct: [19.5], capital: [68] },
+          demo: {
+            population: 10360000, workers: 5150000, pensioners: 2560000,
+            avgWage: 3170, avgWageDeltaPct: 2.4, avgWageDeltaAbs: 74,
+            avgPension: 1480, avgPensionDeltaPct: 1.9, avgPensionDeltaAbs: 28,
+            realPurchasingPower: 100
+          },
+          cities: CITIES_BASE.map(function (c) { return Object.assign({}, c); }),
+          budgetApproved: true,
+          budget: budget,
+          infra: {
+            D1: { name: 'D1 (Praha – Brno – Ostrava)', progress: 54, speed: 62, ppp: false, investMld: 32 },
+            D11: { name: 'D11 (Hradec Králové – Polsko)', progress: 42, speed: 55, ppp: false, investMld: 20 },
+            D35: { name: 'D35 (Severní alternativa)', progress: 24, speed: 48, ppp: true, investMld: 24 },
+            VRT: { name: 'VRT (Vysokorychlostní tratě)', progress: 8, speed: 36, ppp: false, investMld: 14 },
+            REG: { name: 'Regionální doprava & MHD', progress: 38, speed: 45, ppp: false, investMld: 18 }
+          },
+          cnb: { repoRate: 4.5, independence: 72, pressure: 35, stance: 'Opatrný jestřáb' },
+          parties: parties,
+          cabinet: cabinet,
+          risks: { defectors: 18, obstruction: 28, noConfidence: 16 },
+          campaign: {
+            strategy: 'Vyvážená kampaň',
+            groups: { Důchodci: 56, Mladí: 62, Podnikatelé: 64, 'Státní správa': 55, 'Velká města': 68, Regiony: 49 }
+          },
+          migration: {
+            slovaksIntake: 9500,
+            ukrainiansMode: 'Dočasná ochrana',
+            ukrainiansIntake: 28000,
+            euIntake: 12000,
+            asiaIntake: 6500,
+            bilateralIntake: 3400,
+            recruitment: 'Legální víza'
+          },
+          taxes: { corporatePct: 21, payrollPct: 33.8, vatPct: 21 },
+          fdiOffers: [
+            { id: 'de_gigafactory', country: 'Německo', title: 'Závod na baterie a elektrokomponenty', jobs: 2800, investMld: 48, taxHolidayYrs: 5, accepted: false },
+            { id: 'jp_medtech', country: 'Japonsko', title: 'R&D a výroba zdravotnické optiky', jobs: 950, investMld: 14, taxHolidayYrs: 3, accepted: false },
+            { id: 'kr_rail', country: 'Jižní Korea', title: 'Dodavatelský park pro železnice', jobs: 1400, investMld: 21, taxHolidayYrs: 4, accepted: false }
+          ],
+          healthStats: { waitIndex: 56, drugCostIndex: 108, elderCarePressure: 44 },
+          walletScore: { netPayMood: 58, doctorAccessMood: 55, commuteMood: 52, inflationPain: 38 },
+          brands: {
+            'Škoda Auto': { status: 'Transformace', owner: 'Stát / partner', valueMld: 45, sharePct: 100 },
+            'Pilsner Urquell': { status: 'Tradiční pivovar', owner: 'Státní podnik', valueMld: 18, sharePct: 100 },
+            'Baťa': { status: 'Obchodní síť', owner: 'Mezinárodní odkaz', valueMld: 12, sharePct: 100 },
+            'Kofola': { status: 'Regionální značka', owner: 'Domácí kapitál', valueMld: 9, sharePct: 100 },
+            'Linet': { status: 'MedTech', owner: 'Český vývoj', valueMld: 14, sharePct: 100 },
+            'ČEZ': { status: 'Energetika', owner: 'Státní monopol', valueMld: 160, sharePct: 100 },
+            'České dráhy': { status: 'Železnice', owner: 'Státní dopravce', valueMld: 55, sharePct: 100 },
+            'Tatra': { status: 'Nákladní vozy', owner: 'Státní / obrana', valueMld: 24, sharePct: 100 },
+            'Zbrojovka Brno': { status: 'Obranný průmysl', owner: 'Státní závod', valueMld: 16, sharePct: 100 },
+            'Technologické startupy': { status: 'R&D / AI', owner: 'Inkubátory', valueMld: 8, sharePct: 100 }
+          },
+          law: { area: 'Daně', param: 15, bonus: 0, lastResult: null },
+          delayed: [{ dueYear: 1993, text: 'Rozdělení federace dokončí samostatnou měnovou správu ČR (v Kč).' }],
+          headlines: {
+            serious: 'Listopad 1989: Zahájení příprav tržní transformace (historický odkaz OF 1989).',
+            tabloid: 'ZÁKULISÍ: Kdo ovládne privatizační fondy a dluhopisy?',
+            foreign: 'PRAGUE: Central Europe watches economic transition.'
+          },
+          history: [{ year: 1989, type: 'start', text: 'Zahájení hry v listopadu 1989 (historický odkaz OF 1989).' }],
+          picked: {},
+          decisions: makeDecisions()
+        };
+      }
+
+      var safeStorage = {
+        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+        clear: function () { try { localStorage.clear(); } catch (e) {} }
+      };
+
+      function loadState() {
+        try {
+          var raw = safeStorage.get(STORAGE_KEY);
+          if (!raw) return createInitialState();
+          var p = JSON.parse(raw);
+          if (!p || p.version !== SCHEMA_VERSION) return createInitialState();
+          var base = createInitialState();
+          var parties = Array.isArray(p.parties) && p.parties.length
+            ? p.parties.filter(function (x) { return x.id !== 'OEF' && x.id !== 'OF'; })
+            : base.parties;
+          return Object.assign({}, base, p, {
+            meta: Object.assign({}, base.meta, p.meta || {}),
+            macro: Object.assign({}, base.macro, p.macro || {}, {
+              creditors: Object.assign({}, base.macro.creditors, (p.macro && p.macro.creditors) || {})
+            }),
+            series: Object.assign({}, base.series, p.series || {}),
+            demo: Object.assign({}, base.demo, p.demo || {}),
+            cnb: Object.assign({}, base.cnb, p.cnb || {}),
+            migration: Object.assign({}, base.migration, p.migration || {}),
+            taxes: Object.assign({}, base.taxes, p.taxes || {}),
+            healthStats: Object.assign({}, base.healthStats, p.healthStats || {}),
+            walletScore: Object.assign({}, base.walletScore, p.walletScore || {}),
+            budget: Object.assign({}, base.budget, p.budget || {}),
+            cabinet: Object.assign({}, base.cabinet, p.cabinet || {}),
+            brands: Object.assign({}, base.brands, p.brands || {}),
+            fdiOffers: Array.isArray(p.fdiOffers) && p.fdiOffers.length ? p.fdiOffers : base.fdiOffers,
+            cities: Array.isArray(p.cities) && p.cities.length ? p.cities : base.cities,
+            parties: parties.length ? parties : base.parties,
+            history: Array.isArray(p.history) ? p.history : base.history,
+            delayed: Array.isArray(p.delayed) ? p.delayed : base.delayed,
+            decisions: Array.isArray(p.decisions) && p.decisions.length ? p.decisions : base.decisions
+          });
+        } catch (e) { return createInitialState(); }
+      }
+
+      var state = loadState();
+      function saveState() { safeStorage.set(STORAGE_KEY, JSON.stringify(state)); }
+      function coalitionSeats() { return state.parties.reduce(function (s, p) { return s + (p.inCoalition ? (p.seats || 0) : 0); }, 0); }
+      function totalBudget() { return CHAPTERS.reduce(function (s, c) { return s + (state.budget[c.key] ? state.budget[c.key].amount : c.base); }, 0); }
+
+      function recomputeRisks() {
+        var seats = coalitionSeats();
+        var gov = state.parties.filter(function (p) { return p.inCoalition; });
+        var avgTrust = gov.length ? gov.reduce(function (s, p) { return s + (p.trust || 50); }, 0) / gov.length : 30;
+        state.risks.defectors = Math.round(clamp(42 - avgTrust * 0.42 + (seats < 101 ? 15 : 0), 4, 65));
+        state.risks.obstruction = Math.round(clamp(55 - (seats - 100) * 0.25 + (state.macro.debtPctGdp > 65 ? 8 : 0), 8, 85));
+        state.risks.noConfidence = Math.round(clamp((seats < 101 ? 44 : 12) + (100 - state.macro.politicalCapital) * 0.25, 4, 85));
+      }
+
+      function applyPartyEffects(axis, strength) {
+        state.parties.forEach(function (p) {
+          var pref = (p.prefs && p.prefs[axis]) || 0;
+          var delta = pref * strength * (p.inCoalition ? 1.15 : 0.65);
+          p.votesPct = clamp(p.votesPct + delta, 1.5, 48);
+          p.trust = clamp((p.trust || 50) + delta * 1.6, 10, 95);
+        });
+        recomputeRisks();
+      }
+
+      function rebuildCabinet(leadId, partners) {
+        var list = [leadId].concat((partners || []).filter(function (id) { return id !== leadId; }));
+        var cab = {};
+        MINISTRIES.forEach(function (m, i) { cab[m] = (m === 'Finance' || m === 'Zahraničí') ? leadId : list[i % list.length]; });
+        state.cabinet = cab;
+      }
+
+      function runElection(reason) {
+        var raw = state.parties.map(function (p) {
+          var isP = p.id === state.meta.playerPartyId;
+          return { id: p.id, share: Math.max(2.5, p.votesPct * 0.72 + (isP ? (state.macro.politicalCapital - 50) * 0.22 : (Math.random() - 0.5) * 6)) };
+        });
+        var sum = raw.reduce(function (a, b) { return a + b.share; }, 0) || 1;
+        var pcts = raw.map(function (x) { return { id: x.id, pct: (x.share / sum) * 100 }; });
+        var pass = pcts.filter(function (x) { return x.pct >= 5; });
+        var pSum = pass.reduce(function (a, b) { return a + b.pct; }, 0) || 100;
+        var left = 200, map = {};
+        pass.forEach(function (x, i) { var s = i === pass.length - 1 ? left : Math.round((x.pct / pSum) * 200); map[x.id] = Math.max(0, s); left -= map[x.id]; });
+        state.parties.forEach(function (p) { var f = pcts.filter(function (x) { return x.id === p.id; })[0]; p.votesPct = f ? f.pct : 0; p.seats = map[p.id] || 0; });
+        var sorted = state.parties.slice().sort(function (a, b) { return b.seats - a.seats; });
+        var w = sorted[0], win = w.id === state.meta.playerPartyId;
+        state.history.unshift({ year: state.meta.year, type: 'election', text: reason + ': vyhrála ' + w.name + ' (' + w.seats + ' křesel).' });
+        if (win) {
+          state.meta.inOpposition = false;
+          state.meta.coalitionNegotiation = { winnerPartyId: w.id, isPlayerWinner: true, selected: [w.id], note: 'Vyhráli jste volby! Vyberte partnery pro sestavení vlády (101+ křesel).' };
+          state.activeTab = 'elections';
+        } else {
+          var partners = sorted.filter(function (p) { return p.id !== w.id && p.seats >= 12; }).slice(0, 2);
+          var gov = [w.id].concat(partners.map(function (p) { return p.id; }));
+          state.parties.forEach(function (p) { p.inCoalition = gov.indexOf(p.id) >= 0; });
+          rebuildCabinet(w.id, partners.map(function (p) { return p.id; }));
+          state.meta.inOpposition = true;
+          state.meta.coalitionNegotiation = { winnerPartyId: w.id, isPlayerWinner: false, selected: gov, note: w.name + ' sestavila vládu (' + gov.join(' + ') + ').' };
+          state.activeTab = 'coalition';
+        }
+        recomputeRisks();
+      }
+
+      function advanceYear() {
+        var m = state.macro, prevCap = m.politicalCapital;
+        state.meta.year += 1;
+        var shockMult = state.meta.difficulty === 'Extrémně těžká' ? 1.35 : (state.meta.difficulty === 'Lehká' ? 0.72 : 1.0);
+
+        if (state.meta.year === 1993) {
+          state.meta.regime = 'Česká republika (ČR)';
+          state.demo.population = 10330000; state.demo.workers = 4890000; state.demo.pensioners = 2590000;
+          state.demo.avgWage = 5820; state.demo.avgPension = 2790; state.macro.debtMld = 158;
+        }
+        var totalB = totalBudget();
+        var ukrFlow = state.migration.ukrainiansMode === 'Odmítnout' ? 0 : state.migration.ukrainiansIntake;
+        var asiaFlow = state.migration.asiaIntake || 0;
+        var flow = state.migration.slovaksIntake + ukrFlow + state.migration.euIntake + asiaFlow + state.migration.bilateralIntake;
+        var diff = state.cnb.repoRate - m.inflation;
+        var infraBoost = Object.keys(state.infra).reduce(function (s, k) { return s + (state.infra[k].investMld || 0); }, 0) / 160;
+        var taxMult = 0.85 + (state.taxes.corporatePct - 21) * 0.015 + (state.taxes.payrollPct - 33.8) * 0.012 + (state.taxes.vatPct - 21) * 0.014;
+
+        m.gdpGrowth = clamp(m.gdpGrowth * 0.45 + (totalB - 819) * 0.004 + infraBoost * 0.35 + (flow / 55000) * 0.45 - Math.max(0, diff) * 0.14 - (state.taxes.corporatePct - 21) * 0.03 + (Math.random() - 0.5) * 1.3 * shockMult, -6, 8);
+        m.inflation = clamp(m.inflation * 0.55 + (m.priceCapActive ? -1 : 0.35) - diff * 0.22 + (state.taxes.vatPct - 21) * 0.12 + (Math.random() - 0.45) * 1.1 * shockMult, -1.5, 25);
+        m.revenueMld = Math.max(120, Math.round(totalB * taxMult));
+        m.deficitPct = clamp(((m.revenueMld - totalB) / Math.max(400, totalB * 1.25)) * 100, -12, 4);
+        m.debtMld = Math.max(40, m.debtMld + Math.max(-35, (totalB - m.revenueMld) * 0.42 + m.debtMld * 0.015));
+        m.debtPctGdp = clamp(m.debtPctGdp * 0.85 + (m.debtMld / 950) * 18, 8, 155);
+        m.debtInterestPct = clamp((2.4 + m.debtPctGdp / 28) * (state.meta.difficulty === 'Extrémně těžká' ? 1.18 : 1.0), 1.8, 14.0);
+        m.unemployment = clamp(m.unemployment * 0.72 + 4.4 - m.gdpGrowth * 0.22 - flow / 240000, 1.8, 14.5);
+        m.eurCzkRate = clamp(m.eurCzkRate + (m.inflation - 2.3) * 0.08 + (state.cnb.repoRate - 3.5) * -0.05 + (Math.random() - 0.5) * 0.35, 21.5, 34.5);
+
+        var d = state.demo, b = bench(state.meta.year), pw = d.avgWage, ppe = d.avgPension;
+        var naturalDelta = (state.meta.year - 1989) > 20 ? -16000 : 4000;
+        d.population = Math.round(clamp(d.population * 0.35 + b.pop * 0.65 + (flow * 0.35 + naturalDelta), 9900000, 11450000));
+        d.pensioners = Math.round(clamp(d.pensioners * 0.4 + b.pensioners * 0.6 + (state.meta.year - 1989) * 11000, 2350000, 3350000));
+        d.workers = Math.round(clamp(d.population * 0.472, 4500000, 5350000));
+        var asiaWageDrag = clamp(asiaFlow / 45000, 0, 1.2);
+        var wg = state.meta.year === 1993 ? 76 : clamp(m.gdpGrowth * 1.1 + m.inflation * 0.72 - asiaWageDrag, -1, 16);
+        var pg = state.meta.year === 1993 ? 80 : clamp(m.inflation * 0.85 + (state.budget.pensions.amount - 245) * 0.02, 0, 15);
+        d.avgWage = Math.max(2800, Math.round(d.avgWage * (1 + wg / 100)));
+        d.avgPension = Math.max(1300, Math.round(d.avgPension * (1 + pg / 100)));
+        d.avgWageDeltaAbs = d.avgWage - pw;
+        d.avgPensionDeltaAbs = d.avgPension - ppe;
+        d.avgWageDeltaPct = (d.avgWageDeltaAbs / Math.max(1, pw)) * 100;
+        d.avgPensionDeltaPct = (d.avgPensionDeltaAbs / Math.max(1, ppe)) * 100;
+        d.realPurchasingPower = clamp(d.realPurchasingPower * (1 + (wg - m.inflation * 0.92) / 100), 65, 240);
+
+        state.healthStats.elderCarePressure = Math.round(clamp(state.healthStats.elderCarePressure + (d.pensioners / Math.max(1, d.workers) - 0.52) * 14, 18, 96));
+        state.healthStats.drugCostIndex = Math.round(clamp(state.healthStats.drugCostIndex + m.inflation * 0.85 + 0.6, 85, 260));
+        state.healthStats.waitIndex = Math.round(clamp(state.healthStats.waitIndex + state.healthStats.elderCarePressure * 0.08 - (state.budget.health.amount - 128) * 0.06 + (asiaFlow + ukrFlow) / 3800, 18, 98));
+
+        var netPayMood = Math.round(clamp(62 + (wg - m.inflation) * 3.5 - (state.taxes.payrollPct - 33.8) * 1.4, 15, 95));
+        var doctorAccessMood = Math.round(clamp(100 - state.healthStats.waitIndex * 0.88, 12, 95));
+        var avgInfra = Object.keys(state.infra).reduce(function (s, k) { return s + state.infra[k].progress; }, 0) / Object.keys(state.infra).length;
+        var commuteMood = Math.round(clamp(28 + avgInfra * 0.68, 15, 95));
+        var inflationPain = Math.round(clamp(m.inflation * 5.2, 5, 98));
+        state.walletScore = { netPayMood: netPayMood, doctorAccessMood: doctorAccessMood, commuteMood: commuteMood, inflationPain: inflationPain };
+
+        state.campaign.groups['Důchodci'] = Math.round(clamp(state.campaign.groups['Důchodci'] + (state.budget.pensions.amount - 245) * 0.08 - inflationPain * 0.06, 15, 95));
+        state.campaign.groups['Mladí'] = Math.round(clamp(state.campaign.groups['Mladí'] + (33.8 - state.taxes.payrollPct) * 1.2 - (asiaFlow + ukrFlow) / 6500, 15, 95));
+        state.campaign.groups['Regiony'] = Math.round(clamp(state.campaign.groups['Regiony'] + infraBoost * 4.5 - (100 - commuteMood) * 0.05, 15, 95));
+
+        state.cities.forEach(function (ci) {
+          ci.unemp = Number(clamp(m.unemployment + (ci.name === 'Praha' ? -1.4 : (ci.name === 'Ústí nad Labem' || ci.name === 'Ostrava' ? 2.4 : 0.2)), 1.5, 16).toFixed(1));
+          ci.invest = Math.round(clamp(ci.invest + (state.budget.infra.amount - 98) * 0.08 + infraBoost * 2.2 + (Math.random() - 0.45) * 4, 20, 100));
+          ci.mood = Math.round(clamp(ci.mood + m.gdpGrowth * 1.4 + infraBoost * 1.6 - (m.inflation - 3) * 1.1, 20, 95));
+        });
+
+        Object.keys(state.infra).forEach(function (k) {
+          var it = state.infra[k];
+          var delayPenalty = it.investMld > 42 ? 0.55 : 1.0;
+          it.progress = clamp(it.progress + (it.speed * 0.032 + (it.investMld || 15) * 0.065 + state.budget.infra.amount / 220) * delayPenalty, 0, 100);
+        });
+
+        m.politicalCapital = clamp(m.politicalCapital + (coalitionSeats() >= 101 ? 5 : -7) + (netPayMood + doctorAccessMood + commuteMood - inflationPain - 120) * 0.04, 0, 100);
+        m.capitalDelta = m.politicalCapital - prevCap;
+        recomputeRisks();
+
+        state.series.years.push(state.meta.year);
+        state.series.gdp.push(Number(m.gdpGrowth.toFixed(1)));
+        state.series.inflation.push(Number(m.inflation.toFixed(1)));
+        state.series.debtPct.push(Number(m.debtPctGdp.toFixed(1)));
+        state.series.capital.push(Math.round(m.politicalCapital));
+        if (state.series.years.length > 20) {
+          ['years', 'gdp', 'inflation', 'debtPct', 'capital'].forEach(function (k) { state.series[k].shift(); });
+        }
+
+        var due = state.delayed.filter(function (x) { return x.dueYear <= state.meta.year; });
+        state.delayed = state.delayed.filter(function (x) { return x.dueYear > state.meta.year; });
+        due.forEach(function (x) { state.history.unshift({ year: state.meta.year, type: 'delayed', text: 'Zpožděný efekt: ' + x.text }); });
+
+        state.headlines = {
+          serious: state.meta.year + ': HDP ' + fmt(m.gdpGrowth) + ' %, inflace ' + fmt(m.inflation) + ' %, dluh ' + fmt(m.debtPctGdp) + ' % HDP.',
+          tabloid: 'PENĚŽENKA ' + state.meta.year + ': ' + (inflationPain > 60 ? 'Drahoty a kolony budí vztek!' : 'Lidé sledují výplaty i čekací lhůty.'),
+          foreign: state.meta.year + ' BRUSSELS: EUR/CZK ' + fmt(m.eurCzkRate, 2) + ', Asia flow ' + asiaFlow.toLocaleString('cs-CZ') + '.'
+        };
+
+        if ([1999, 2009, 2019, 2029].indexOf(state.meta.year) >= 0) {
+          state.history.unshift({ year: state.meta.year, type: 'decade', text: 'Verdikt historiků (' + state.meta.year + '): dluh ' + fmt(m.debtPctGdp) + ' % HDP, kapitál ' + Math.round(m.politicalCapital) + '.' });
+        }
+        if (state.meta.year >= 1990 && (state.meta.year - 1990) % 4 === 0) runElection('Řádné volby ' + state.meta.year);
+        else if (coalitionSeats() < 101 && m.politicalCapital < 25 && !state.meta.inOpposition) runElection('Pád vlády / nedůvěra ' + state.meta.year);
+        else { state.decisions = makeDecisions(); state.picked = {}; state.toast = 'Rok ' + state.meta.year + ' vyhodnocen.'; }
+        saveState(); render();
+      }
+
+      window.WR = {
+        setTab: function (id) { state.activeTab = id; render(); },
+        toast: function (msg) { state.toast = msg; render(); },
+        resetAll: function () { safeStorage.clear(); location.reload(); },
+        selectParty: function (partyId) {
+          if (partyId === 'OEF' || partyId === 'OF') return;
+          state.meta.playerPartyId = partyId;
+          saveState(); render();
+        },
+        selectDifficulty: function (diff) { state.meta.difficulty = diff; saveState(); render(); },
+        selectStyle: function (st) { state.meta.style = st; saveState(); render(); },
+        startGame: function () {
+          var n = document.getElementById('setup-name');
+          state.meta.playerName = (n && n.value.trim()) || 'Petr Novák';
+          var pid = state.meta.playerPartyId;
+          var baseCap = state.meta.difficulty === 'Lehká' ? 92 : (state.meta.difficulty === 'Extrémně těžká' ? 50 : 68);
+          state.macro.politicalCapital = clamp(baseCap + (pid === 'ANO' ? 6 : (pid === 'ZELENI' ? 4 : 3)), 10, 100);
+          state.started = true;
+          state.parties.forEach(function (p) {
+            p.inCoalition = (p.id === pid || (pid === 'SPOLU' && p.id === 'STAN') || (pid === 'ANO' && p.id === 'SPD') || (pid === 'ZELENI' && p.id === 'PIRATI'));
+          });
+          rebuildCabinet(pid, state.parties.filter(function (p) { return p.inCoalition; }).map(function (p) { return p.id; }));
+          recomputeRisks();
+          state.history.unshift({ year: 1989, type: 'start', text: 'Mandát zahájil ' + state.meta.playerName + ' (' + pid + ', ' + state.meta.difficulty + ').' });
+          state.toast = 'Vláda zahájena v listopadu 1989 za stranu ' + pid + ' (vše v Kč).';
+          saveState(); render();
+        },
+        pickOption: function (decId, optId) {
+          state.picked[decId] = optId;
+          var dec = state.decisions.filter(function (d) { return d.id === decId; })[0];
+          var opt = dec ? dec.options.filter(function (o) { return o.id === optId; })[0] : null;
+          if (opt) {
+            state.macro.politicalCapital = clamp(state.macro.politicalCapital + opt.cap, 0, 100);
+            if (opt.pref) Object.keys(opt.pref).forEach(function (ax) { applyPartyEffects(ax, opt.pref[ax]); });
+          }
+          saveState(); render();
+        },
+        customAction: function () {
+          var type = document.getElementById('custom-type').value;
+          var amt = Number(document.getElementById('custom-amt').value) || 40;
+          if (type === 'loan') {
+            state.macro.debtMld += amt;
+            state.macro.creditors.domesticBanksMld += amt;
+            state.macro.debtPctGdp = clamp(state.macro.debtPctGdp + amt * 0.06, 5, 160);
+            applyPartyEffects('debt', 1.2);
+          } else if (type === 'price_cap') { state.macro.priceCapActive = true; state.macro.inflation = clamp(state.macro.inflation - 1.1, -1, 30); state.macro.deficitPct -= 1; applyPartyEffects('cuts', -1.2); }
+          else if (type === 'tax') { state.macro.taxIncomePct = clamp(state.macro.taxIncomePct + 2, 5, 45); applyPartyEffects('tax', 1.5); }
+          else if (type === 'quota') { state.migration.asiaIntake = clamp((state.migration.asiaIntake || 0) + amt * 100, 0, 100000); applyPartyEffects('mig', 1.4); }
+          else { state.risks.noConfidence = clamp(state.risks.noConfidence - 10, 5, 95); state.macro.politicalCapital = clamp(state.macro.politicalCapital - 8, 0, 100); }
+          state.delayed.push({ dueYear: state.meta.year + 2, text: 'Zpožděný dopad zásahu (' + type + ', ' + amt + ' mld. Kč).' });
+          state.toast = 'Zásah proveden a promítnut do preferencí stran.';
+          saveState(); render();
+        },
+        borrowFromCreditor: function (source, amountMld) {
+          var amt = Math.max(10, Number(amountMld) || 35);
+          var cr = state.macro.creditors;
+          var interestBump = 0.25, trustDelta = -2;
+          if (source === 'domestic') { cr.domesticBanksMld += amt; interestBump = 0.22; trustDelta = -1.5; }
+          else if (source === 'eu_bonds') { cr.euBondsMld += amt; interestBump = 0.18; trustDelta = -2.5; }
+          else { cr.bilateralMld += amt; interestBump = 0.35; trustDelta = -4; }
+          state.macro.debtMld += amt;
+          state.macro.debtPctGdp = clamp(state.macro.debtPctGdp + amt * 0.065, 8, 160);
+          state.macro.debtInterestPct = clamp(state.macro.debtInterestPct + interestBump, 1.8, 15);
+          state.macro.politicalCapital = clamp(state.macro.politicalCapital + trustDelta, 0, 100);
+          applyPartyEffects('debt', 0.9);
+          state.history.unshift({ year: state.meta.year, type: 'debt', text: 'Půjčka +' + amt + ' mld. Kč (' + source + ').' });
+          state.toast = 'Sjednána půjčka +' + amt + ' mld. Kč.';
+          saveState(); render();
+        },
+        investInfra: function (key, addMld) {
+          var it = state.infra[key]; if (!it) return;
+          var amt = Number(addMld) || 12;
+          it.investMld = clamp((it.investMld || 15) + amt, 0, 180);
+          it.progress = clamp(it.progress + amt * 0.35, 0, 100);
+          state.macro.debtMld += Math.round(amt * 0.45);
+          state.macro.debtPctGdp = clamp(state.macro.debtPctGdp + amt * 0.025, 8, 160);
+          state.cities.forEach(function (ci) {
+            ci.invest = Math.round(clamp(ci.invest + (ci.name === 'Praha' ? 4 : 2.5), 20, 100));
+            ci.mood = Math.round(clamp(ci.mood + 2, 20, 95));
+          });
+          applyPartyEffects('cuts', -0.25);
+          state.toast = 'Navýšeny investice do ' + it.name + ' (+' + amt + ' mld. Kč).';
+          saveState(); render();
+        },
+        setBudget: function (key, val) { state.budget[key].amount = Number(val) || 0; saveState(); render(); },
+        toggleBudgetApproved: function () { state.budgetApproved = !state.budgetApproved; applyPartyEffects('cuts', state.budgetApproved ? 0.4 : -0.6); saveState(); render(); },
+        setCnbRate: function (v) { state.cnb.repoRate = Number(v); saveState(); render(); },
+        setCnbPressure: function (v) { state.cnb.pressure = Number(v); state.cnb.independence = clamp(100 - state.cnb.pressure * 0.65, 15, 95); saveState(); render(); },
+        togglePartyCoalition: function (id, ch) { var p = state.parties.filter(function (x) { return x.id === id; })[0]; if (p) p.inCoalition = !!ch; recomputeRisks(); saveState(); render(); },
+        setMinistry: function (m, id) { state.cabinet[m] = id; saveState(); render(); },
+        lobbyLaw: function () { state.law.bonus = (state.law.bonus || 0) + 12; state.macro.politicalCapital = clamp(state.macro.politicalCapital - 8, 0, 100); saveState(); render(); },
+        setTaxParam: function (k, v) {
+          state.taxes[k] = Number(v) || 0;
+          var taxMult = 0.85 + (state.taxes.corporatePct - 21) * 0.015 + (state.taxes.payrollPct - 33.8) * 0.012 + (state.taxes.vatPct - 21) * 0.014;
+          state.macro.revenueMld = Math.max(150, Math.round(totalBudget() * taxMult));
+          applyPartyEffects('tax', (state.taxes.corporatePct - 21) * 0.06);
+          saveState(); render();
+        },
+        acceptFdiOffer: function (id) {
+          var offer = state.fdiOffers.filter(function (x) { return x.id === id; })[0];
+          if (!offer || offer.accepted) return;
+          offer.accepted = true;
+          state.macro.gdpGrowth = clamp(state.macro.gdpGrowth + 0.45, -6, 8);
+          state.macro.unemployment = clamp(state.macro.unemployment - 0.35, 1.5, 16);
+          state.demo.avgWage = Math.round(state.demo.avgWage * 1.015);
+          state.history.unshift({ year: state.meta.year, type: 'fdi', text: 'Přijata nabídka (' + offer.country + '): ' + offer.title + ' (+' + offer.jobs + ' míst).' });
+          state.toast = 'Zahraniční investice schválena: ' + offer.title + '.';
+          saveState(); render();
+        },
+        voteLaw: function () {
+          var area = document.getElementById('law-area').value;
+          var param = Number(document.getElementById('law-param').value);
+          var yes = clamp(Math.round(coalitionSeats() + (state.macro.politicalCapital - 50) * 0.25 + (state.law.bonus || 0)), 38, 185);
+          var passed = yes >= 101;
+          var senateOk = param <= 38 || yes >= 120;
+          var veto = passed && state.macro.politicalCapital < 20 && Math.random() < 0.35;
+          if (passed && !veto) {
+            if (area === 'Daně') { state.macro.taxIncomePct = param; state.taxes.corporatePct = clamp(Math.round(param * 1.3), 10, 32); applyPartyEffects('tax', (param - 15) / 10); }
+            else if (area === 'Migrace') { state.migration.ukrainiansMode = param > 25 ? 'Dočasná ochrana' : 'Výběrový režim'; applyPartyEffects('mig', (param - 25) / 20); }
+            else if (area === 'Euro') { state.macro.euroStatus = param > 25 ? 'Příprava ERM II' : 'Odloženo'; applyPartyEffects('euro', (param - 25) / 20); }
+            else if (area === 'Důchody') { state.budget.pensions.amount = clamp(200 + param * 3, 180, 520); applyPartyEffects('cuts', -0.7); }
+            state.history.unshift({ year: state.meta.year, type: 'law', text: 'Schválen zákon: ' + area + ' (parametr ' + param + ', ' + yes + '/200).' });
+          }
+          state.law = { area: area, param: param, bonus: 0, lastResult: { yes: yes, passed: passed, senate: senateOk, veto: veto, court: true } };
+          state.toast = 'Hlasování: ' + yes + '/200' + (veto ? ' (VETO)' : '') + '.';
+          saveState(); render();
+        },
+        triggerElection: function (r) { runElection(r); saveState(); render(); },
+        togglePartner: function (id) {
+          var neg = state.meta.coalitionNegotiation;
+          if (!neg || !neg.isPlayerWinner || id === neg.winnerPartyId) return;
+          var i = neg.selected.indexOf(id);
+          if (i >= 0) neg.selected.splice(i, 1); else neg.selected.push(id);
+          render();
+        },
+        confirmCoalition: function (mode) {
+          var neg = state.meta.coalitionNegotiation;
+          if (!neg) return;
+          if (mode === 'opposition') {
+            state.parties.forEach(function (p) { p.inCoalition = false; });
+            state.meta.inOpposition = true;
+            var rival = state.parties.filter(function (p) { return p.id !== state.meta.playerPartyId; })[0] || state.parties[0];
+            rebuildCabinet(rival.id, []);
+          } else {
+            state.parties.forEach(function (p) { p.inCoalition = neg.selected.indexOf(p.id) >= 0; });
+            state.meta.inOpposition = false;
+            rebuildCabinet(neg.winnerPartyId, neg.selected);
+          }
+          state.meta.coalitionNegotiation = null;
+          recomputeRisks();
+          state.toast = 'Vláda potvrzena (' + mode + ').';
+          saveState(); render();
+        },
+        setMigration: function (k, v) { state.migration[k] = Number(v) || 0; applyPartyEffects('mig', 0.15); saveState(); render(); },
+        setUkrMode: function (mode) {
+          state.migration.ukrainiansMode = mode;
+          if (mode === 'Odmítnout') { state.migration.ukrainiansIntake = 0; applyPartyEffects('mig', -1.2); }
+          else if (mode === 'Výběrový režim') { state.migration.ukrainiansIntake = Math.min(state.migration.ukrainiansIntake, 12000); applyPartyEffects('mig', -0.2); }
+          else if (mode === 'Dočasná ochrana') { state.migration.ukrainiansIntake = Math.max(state.migration.ukrainiansIntake, 28000); applyPartyEffects('mig', 0.4); }
+          else { state.migration.ukrainiansIntake = Math.max(state.migration.ukrainiansIntake, 45000); applyPartyEffects('mig', 0.8); }
+          saveState(); render();
+        },
+        setRecruitment: function (v) { state.migration.recruitment = v; saveState(); render(); },
+        setEuro: function (s) {
+          state.macro.euroStatus = s;
+          applyPartyEffects('euro', s.indexOf('Přijmout') >= 0 || s.indexOf('ERM') >= 0 ? 1.1 : -0.9);
+          saveState(); render();
+        },
+        brandAction: function (name, act) {
+          var b = state.brands[name]; if (!b) return;
+          if (act === 'invest') { b.status = 'Investováno'; b.valueMld = Math.round(b.valueMld * 1.15); state.macro.debtMld += 12; state.macro.gdpGrowth = clamp(state.macro.gdpGrowth + 0.2, -6, 8); }
+          else if (act === 'sell_partial') {
+            var gainP = Math.round(b.valueMld * 0.45);
+            b.status = 'Částečný prodej (49 %)'; b.sharePct = 51; b.owner = 'Strategický partner + ČR';
+            state.macro.debtMld = Math.max(20, state.macro.debtMld - gainP);
+          } else if (act === 'sell') {
+            var gainF = Math.round(b.valueMld * 0.85);
+            b.status = 'Prodáno (100 %)'; b.sharePct = 0; b.owner = 'Zahraniční investor';
+            state.macro.debtMld = Math.max(20, state.macro.debtMld - gainF);
+            applyPartyEffects('cuts', 0.5);
+          } else if (act === 'nationalize') {
+            b.status = 'Znárodněno / Odkoupeno'; b.sharePct = 100; b.owner = 'Stát ČR';
+            state.macro.debtMld += Math.round(b.valueMld * 0.5);
+            applyPartyEffects('cuts', -0.7);
+          } else { b.status = 'Ponecháno'; }
+          state.history.unshift({ year: state.meta.year, type: 'brand', text: name + ': ' + b.status + ' (' + b.owner + ').' });
+          saveState(); render();
+        },
+        nextYear: function () { advanceYear(); },
+        exportJson: function () {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a'); a.href = url; a.download = 'cesko-hra-o-moc-v10-' + state.meta.year + '.json'; a.click(); URL.revokeObjectURL(url);
+        },
+        triggerImport: function () { document.getElementById('json-import-file').click(); }
+      };
+
+      function svgSemicircle() {
+        var total = state.parties.reduce(function (s, p) { return s + (p.seats || 0); }, 0) || 200;
+        var cx = 180, cy = 165, r = 122, ang = Math.PI;
+        var paths = state.parties.map(function (p) {
+          var sw = ((p.seats || 0) / total) * Math.PI, end = ang - sw;
+          var x1 = cx + r * Math.cos(ang), y1 = cy - r * Math.sin(ang), x2 = cx + r * Math.cos(end), y2 = cy - r * Math.sin(end);
+          var d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + (sw > Math.PI ? 1 : 0) + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+          ang = end;
+          return '<path d="' + d + '" fill="none" stroke="' + escapeHtml(p.color) + '" stroke-width="25" />';
+        }).join('');
+        return '<svg viewBox="0 0 360 188" style="width:100%;max-width:410px;display:block;margin:0 auto;">' + paths +
+          '<text x="180" y="142" text-anchor="middle" fill="#e8f1fc" font-size="22" font-weight="850">' + coalitionSeats() + ' / 200</text>' +
+          '<text x="180" y="164" text-anchor="middle" fill="#8ea6cb" font-size="11">většina 101+ křesel</text></svg>';
+      }
+
+      function svgTrend() {
+        var s = state.series, n = s.years.length;
+        if (n < 2) {
+          var m = state.macro;
+          var bars = [
+            { l: 'HDP %', v: clamp((m.gdpGrowth + 4) * 8, 5, 95), c: '#38bdf8' },
+            { l: 'Inflace', v: clamp(m.inflation * 5, 5, 95), c: '#f59e0b' },
+            { l: 'Dluh %', v: clamp(m.debtPctGdp, 5, 95), c: '#ef4444' },
+            { l: 'Kapitál', v: clamp(m.politicalCapital, 5, 95), c: '#22c55e' }
+          ];
+          return '<svg viewBox="0 0 420 132" style="width:100%;height:132px;display:block;">' + bars.map(function (b, i) {
+            var x = 24 + i * 102, h = (b.v / 100) * 80, y = 100 - h;
+            return '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="54" height="' + h.toFixed(1) + '" rx="6" fill="' + b.c + '" />' +
+              '<text x="' + (x + 27) + '" y="118" text-anchor="middle" fill="#94a3b8" font-size="10.5">' + escapeHtml(b.l) + '</text>' +
+              '<text x="' + (x + 27) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + fmt(b.v, 0) + '</text>';
+          }).join('') + '</svg>';
+        }
+        function line(arr, color, scaleMin, scaleMax) {
+          var pts = arr.map(function (v, i) {
+            var x = 36 + (i / (n - 1)) * 355;
+            var norm = clamp((v - scaleMin) / Math.max(1, scaleMax - scaleMin), 0, 1);
+            var y = 108 - norm * 84;
+            return x.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+          return '<polyline fill="none" stroke="' + color + '" stroke-width="2.5" points="' + pts + '" />';
+        }
+        return '<svg viewBox="0 0 420 134" style="width:100%;height:134px;display:block;">' +
+          '<line x1="36" y1="108" x2="395" y2="108" stroke="#334155" stroke-width="1" />' +
+          line(s.debtPct, '#ef4444', 0, 120) + line(s.capital, '#22c55e', 0, 100) +
+          line(s.inflation, '#f59e0b', 0, 25) + line(s.gdp, '#38bdf8', -5, 10) +
+          '<text x="36" y="126" fill="#38bdf8" font-size="10">■ HDP</text><text x="82" y="126" fill="#f59e0b" font-size="10">■ Inflace</text>' +
+          '<text x="142" y="126" fill="#ef4444" font-size="10">■ Dluh %</text><text x="202" y="126" fill="#22c55e" font-size="10">■ Kapitál (' + s.years[0] + '–' + s.years[n - 1] + ')</text></svg>';
+      }
+
+      function svgBudgetBars() {
+        var maxAmt = CHAPTERS.reduce(function (mx, ch) {
+          var v = (state.budget[ch.key] && state.budget[ch.key].amount) || ch.base;
+          return Math.max(mx, v);
+        }, 100);
+        return '<svg viewBox="0 0 560 146" style="width:100%;height:146px;display:block;margin-bottom:10px;">' +
+          CHAPTERS.map(function (ch, i) {
+            var v = (state.budget[ch.key] && state.budget[ch.key].amount) || ch.base;
+            var h = clamp((v / maxAmt) * 92, 6, 92);
+            var x = 18 + i * 76;
+            var y = 108 - h;
+            return '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="48" height="' + h.toFixed(1) + '" rx="5" fill="#38bdf8" />' +
+              '<text x="' + (x + 24) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" fill="#e8f1fc" font-size="10" font-weight="700">' + Math.round(v) + '</text>' +
+              '<text x="' + (x + 24) + '" y="126" text-anchor="middle" fill="#8ea6cb" font-size="9.5">' + escapeHtml(ch.label.slice(0, 8)) + '</text>';
+          }).join('') + '</svg>';
+      }
+
+      function svgEuBars() {
+        var rows = [{ name: 'Česko', debt: state.macro.debtPctGdp, color: '#38bdf8' }].concat(
+          EU_10_STATES.map(function (x) { return { name: x.name, debt: x.debt, color: '#64748b' }; })
+        );
+        return '<svg viewBox="0 0 600 132" style="width:100%;height:132px;display:block;margin-bottom:10px;">' +
+          '<line x1="16" y1="54" x2="584" y2="54" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1" />' +
+          rows.map(function (r, i) {
+            var h = clamp((r.debt / 125) * 90, 4, 90);
+            var x = 20 + i * 51;
+            var y = 104 - h;
+            return '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="34" height="' + h.toFixed(1) + '" rx="4" fill="' + r.color + '" />' +
+              '<text x="' + (x + 17) + '" y="120" text-anchor="middle" fill="#94a3b8" font-size="8.5">' + escapeHtml(r.name.slice(0, 5)) + '</text>';
+          }).join('') + '</svg>';
+      }
+
+      function svgDebtCreditors() {
+        var cr = state.macro.creditors || { domesticBanksMld: 75, euBondsMld: 68, bilateralMld: 37 };
+        var sum = Math.max(1, cr.domesticBanksMld + cr.euBondsMld + cr.bilateralMld);
+        var p1 = (cr.domesticBanksMld / sum) * 520;
+        var p2 = (cr.euBondsMld / sum) * 520;
+        var p3 = Math.max(0, 520 - p1 - p2);
+        return '<svg viewBox="0 0 560 72" style="width:100%;height:72px;display:block;">' +
+          '<rect x="16" y="14" width="' + p1.toFixed(1) + '" height="22" rx="5" fill="#38bdf8" />' +
+          '<rect x="' + (16 + p1).toFixed(1) + '" y="14" width="' + p2.toFixed(1) + '" height="22" rx="5" fill="#a78bfa" />' +
+          '<rect x="' + (16 + p1 + p2).toFixed(1) + '" y="14" width="' + p3.toFixed(1) + '" height="22" rx="5" fill="#f59e0b" />' +
+          '<text x="16" y="56" fill="#7dd3fc" font-size="11">■ Domácí banky (' + cr.domesticBanksMld + ' mld. Kč)</text>' +
+          '<text x="210" y="56" fill="#c4b5fd" font-size="11">■ Dluhopisy EU/trhy (' + cr.euBondsMld + ' mld. Kč)</text>' +
+          '<text x="405" y="56" fill="#fcd34d" font-size="11">■ Bilaterální (' + cr.bilateralMld + ' mld. Kč)</text></svg>';
+      }
+
+      function renderSetup() {
+        var diffs = ['Lehká', 'Normální', 'Extrémně těžká'];
+        var styles = ['Pragmatický reformátor', 'Zákulisní hráč', 'Lidový tribun'];
+        return '<div class="topbar"><div class="brand"><div class="led"></div><div><div class="brand-title">ČESKO: Hra o moc (1989–2030+) · War-Room v10</div><div class="brand-sub">Úvodní konfigurace (historický odkaz OF 1989 v kronice · bez OEF · vše v Kč) · Stranu nelze přepínat za pochodu</div></div></div>' +
+          '<div class="top-actions"><button class="btn danger sm" onclick="WR.resetAll()">Reset uložená data (localStorage.clear)</button></div></div>' +
+          '<div class="card"><div class="card-header"><h1 class="card-title">1. Obtížnost, jméno a styl vládnutí</h1><span class="pill ok">ČSFR → ČR (Kč)</span></div>' +
+          '<div class="grid-3" style="margin-bottom:14px;">' +
+            '<div><label class="muted">Jméno lídra</label><input id="setup-name" type="text" value="' + escapeHtml(state.meta.playerName) + '"></div>' +
+            '<div><label class="muted">Styl vládnutí</label><select onchange="WR.selectStyle(this.value)">' +
+              styles.map(function (st) { return '<option ' + (state.meta.style === st ? 'selected' : '') + '>' + st + '</option>'; }).join('') +
+            '</select></div>' +
+            '<div><label class="muted">Obtížnost</label><div style="display:flex;gap:6px;margin-top:4px;">' +
+              diffs.map(function (d) { return '<button type="button" class="btn sm ' + (state.meta.difficulty === d ? 'primary' : '') + '" onclick="WR.selectDifficulty(\'' + d + '\')">' + d + '</button>'; }).join('') +
+            '</div></div>' +
+          '</div>' +
+          '<div class="card-header"><h2 class="card-title">2. Výběr strany / proudu (pouze na začátku mandátu)</h2><span class="pill cyan">Vybráno: ' + escapeHtml(state.meta.playerPartyId) + '</span></div>' +
+          '<div class="grid-3" style="margin-bottom:16px;">' +
+            PARTIES_BASE.map(function (p) {
+              var active = state.meta.playerPartyId === p.id;
+              return '<button type="button" class="party-card ' + (active ? 'active' : '') + '" onclick="WR.selectParty(\'' + p.id + '\')">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;"><b style="color:' + p.color + ';font-size:15px;">' + escapeHtml(p.name) + '</b><span class="mono pill">' + p.seats + ' křesel</span></div>' +
+                '<div class="muted" style="margin-top:4px;">' + escapeHtml(p.ideology) + '</div>' +
+                '<div class="kpi-sub ok" style="margin-top:6px;">+ ' + escapeHtml(p.pros) + '</div>' +
+                '<div class="kpi-sub bad">- ' + escapeHtml(p.cons) + '</div>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="btn primary" style="padding:12px 22px;font-size:14px;" onclick="WR.startGame()">Zahájit vládu (1989)</button></div>';
+      }
+
+      function renderTab() {
+        var m = state.macro, d = state.demo, c = curr(), seats = coalitionSeats();
+
+        if (state.activeTab === 'budget') {
+          var sum = totalBudget();
+          var saldo = m.revenueMld - sum;
+          var ratio = d.workers / Math.max(1, d.pensioners);
+          return '<div class="card"><div class="card-header"><h2 class="card-title">Celkový rozpočet: ' + fmt(sum, 0) + ' mld. ' + c + '</h2>' +
+            '<div style="display:flex;gap:8px;align-items:center;"><span class="pill ' + (saldo >= 0 ? 'ok' : 'bad') + '">Saldo: ' + (saldo >= 0 ? '+' : '') + fmt(saldo, 0) + ' mld. ' + c + '</span>' +
+            '<button class="btn sm ' + (state.budgetApproved ? 'primary' : 'amber') + '" onclick="WR.toggleBudgetApproved()">' + (state.budgetApproved ? 'Schváleno' : 'Provizorium') + '</button></div></div>' +
+            '<div class="grid-kpi" style="margin-bottom:10px;">' +
+              '<div class="kpi"><div class="kpi-label">Příjmy státu</div><div class="kpi-val ok">' + fmt(m.revenueMld, 0) + ' mld. ' + c + '</div></div>' +
+              '<div class="kpi"><div class="kpi-label">Výdaje kapitol</div><div class="kpi-val cyan">' + fmt(sum, 0) + ' mld. ' + c + '</div></div>' +
+              '<div class="kpi"><div class="kpi-label">Veřejný dluh</div><div class="kpi-val bad">' + fmt(m.debtMld, 0) + ' mld. ' + c + '</div><div class="kpi-sub">' + fmt(m.debtPctGdp) + ' % HDP</div></div>' +
+              '<div class="kpi"><div class="kpi-label">Úroková zátěž</div><div class="kpi-val warn">' + fmt(m.debtInterestPct) + ' % p.a.</div></div>' +
+            '</div>' +
+            svgBudgetBars() +
+            '<div class="box"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;"><b>Věřitelé & půjčky při schodku</b>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="btn sm primary" onclick="WR.borrowFromCreditor(\'domestic\',35)">+35 mld. domácí banky</button>' +
+                '<button class="btn sm" onclick="WR.borrowFromCreditor(\'eu_bonds\',50)">+50 mld. dluhopisy EU/trhy</button>' +
+                '<button class="btn sm amber" onclick="WR.borrowFromCreditor(\'bilateral\',30)">+30 mld. bilaterální</button>' +
+              '</div></div>' + svgDebtCreditors() + '</div>' +
+            '<table><thead><tr><th>Kapitola</th><th>Částka</th><th>% rozpočtu</th><th>Připravenost</th><th>Posuvník</th></tr></thead><tbody>' +
+            CHAPTERS.map(function (ch) {
+              var b = state.budget[ch.key];
+              return '<tr><td><b>' + escapeHtml(ch.label) + '</b></td><td class="mono">' + fmt(b.amount, 0) + ' mld. ' + c + '</td>' +
+                '<td class="mono">' + fmt((b.amount / Math.max(1, sum)) * 100, 1) + ' %</td><td class="mono">' + b.readiness + '/100</td>' +
+                '<td><input type="range" min="15" max="600" value="' + b.amount + '" oninput="WR.setBudget(\'' + ch.key + '\',this.value)"></td></tr>';
+            }).join('') + '</tbody></table></div>' +
+            '<div class="card"><div class="card-header"><h3 class="card-title">Investice do infrastruktury (dopad na HDP, města & náladu)</h3></div>' +
+            '<div class="grid-2">' + Object.keys(state.infra).map(function (k) {
+              var it = state.infra[k];
+              return '<div class="box"><div style="display:flex;justify-content:space-between;"><b>' + escapeHtml(it.name) + '</b><span class="mono">' + fmt(it.progress, 0) + ' % · ' + (it.investMld || 0) + ' mld. Kč</span></div>' +
+                '<div class="bar"><i style="width:' + clamp(it.progress, 0, 100) + '%"></i></div>' +
+                '<div style="display:flex;gap:6px;margin-top:8px;"><button class="btn sm primary" onclick="WR.investInfra(\'' + k + '\',15)">+15 mld. Kč</button><button class="btn sm" onclick="WR.investInfra(\'' + k + '\',35)">+35 mld. Kč</button></div></div>';
+            }).join('') + '</div></div>' +
+            '<div class="grid-2"><div class="card"><div class="card-header"><h3 class="card-title">Platy podle odvětví v ČR (' + c + ')</h3></div>' +
+            '<table><thead><tr><th>Odvětví</th><th>Odhadovaný průměrný plat</th></tr></thead><tbody>' +
+            SECTORS.map(function (sec) {
+              var w = Math.round(d.avgWage * sec.mult);
+              return '<tr><td><b>' + escapeHtml(sec.label) + '</b></td><td class="mono cyan">' + w.toLocaleString('cs-CZ') + ' ' + c + '</td></tr>';
+            }).join('') + '</tbody></table><div class="kpi-sub" style="margin-top:8px;">Populace ' + fmt(d.population / 1e6, 2) + ' mil. · Poměr prac./důch. ' + fmt(ratio, 2) + ' : 1 · Důchod ' + d.avgPension.toLocaleString('cs-CZ') + ' ' + c + '</div></div>' +
+            '<div class="card"><div class="card-header"><h3 class="card-title">Regiony & města (nezaměstnanost, investice, nálada)</h3></div>' +
+            '<table><thead><tr><th>Město / region</th><th>Nezam.</th><th>Investice</th><th>Nálada</th></tr></thead><tbody>' +
+            state.cities.map(function (ci) {
+              return '<tr><td><b>' + escapeHtml(ci.name) + '</b></td><td class="mono">' + fmt(ci.unemp) + ' %</td><td class="mono">' + ci.invest + '/100</td><td class="mono">' + ci.mood + '/100</td></tr>';
+            }).join('') + '</tbody></table></div></div>';
+        }
+
+        if (state.activeTab === 'cnb') {
+          return '<div class="card"><div class="card-header"><h2 class="card-title">ČNB & sazby</h2><span class="pill">' + escapeHtml(state.cnb.stance) + '</span></div>' +
+            '<div class="grid-2"><div><label class="muted">2T repo sazba: <b class="mono">' + fmt(state.cnb.repoRate) + ' %</b></label><input type="range" min="0.5" max="12" step="0.25" value="' + state.cnb.repoRate + '" oninput="WR.setCnbRate(this.value)">' +
+            '<label class="muted" style="display:block;margin-top:10px;">Politický tlak: <b class="mono">' + state.cnb.pressure + ' %</b></label><input type="range" min="0" max="100" value="' + state.cnb.pressure + '" oninput="WR.setCnbPressure(this.value)"></div>' +
+            '<div class="kpi"><div class="kpi-label">Nezávislost ČNB</div><div class="kpi-val ok">' + fmt(state.cnb.independence, 0) + ' %</div><div class="kpi-sub">Kurz EUR/CZK: ' + fmt(m.eurCzkRate, 2) + ' · Trade-off: inflace, hypotéky, úvěry, HDP.</div></div></div></div>';
+        }
+
+        if (state.activeTab === 'coalition') {
+          return '<div class="grid-2"><div class="card"><div class="card-header"><h2 class="card-title">Sněmovna (200)</h2><span class="pill ' + (seats >= 101 ? 'ok' : 'bad') + '">' + seats + '/200</span></div>' + svgSemicircle() +
+            '<div class="grid-3" style="margin-top:10px;"><div class="kpi"><div class="kpi-label">Přeběhlíci</div><div class="kpi-val warn">' + state.risks.defectors + ' %</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Obstrukce</div><div class="kpi-val">' + state.risks.obstruction + ' %</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Nedůvěra</div><div class="kpi-val bad">' + state.risks.noConfidence + ' %</div></div></div></div>' +
+            '<div class="card"><div class="card-header"><h2 class="card-title">Strany, preference & koalice</h2></div><table><thead><tr><th>Strana</th><th>Křesla</th><th>%</th><th>Důvěra</th><th>Vláda</th></tr></thead><tbody>' +
+            state.parties.map(function (p) {
+              return '<tr><td><b style="color:' + escapeHtml(p.color) + '">' + escapeHtml(p.name) + '</b><div class="muted">' + escapeHtml(p.redLine) + '</div></td>' +
+                '<td class="mono">' + p.seats + '</td><td class="mono">' + fmt(p.votesPct, 1) + ' %</td><td class="mono">' + Math.round(p.trust || 50) + '%</td>' +
+                '<td><input type="checkbox" ' + (p.inCoalition ? 'checked' : '') + ' onchange="WR.togglePartyCoalition(\'' + p.id + '\',this.checked)"></td></tr>';
+            }).join('') + '</tbody></table></div></div>' +
+            '<div class="card"><div class="card-header"><h2 class="card-title">Kabinet & resorty</h2></div><div class="grid-3">' +
+            MINISTRIES.map(function (mn) {
+              return '<div class="kpi"><div class="kpi-label">' + escapeHtml(mn) + '</div><select style="margin-top:6px;" onchange="WR.setMinistry(\'' + escapeHtml(mn) + '\',this.value)">' +
+                state.parties.map(function (p) { return '<option value="' + p.id + '" ' + (state.cabinet[mn] === p.id ? 'selected' : '') + '>' + escapeHtml(p.name) + '</option>'; }).join('') + '</select></div>';
+            }).join('') + '</div></div>';
+        }
+
+        if (state.activeTab === 'law') {
+          var lr = state.law.lastResult;
+          var tx = state.taxes || { corporatePct: 21, payrollPct: 33.8, vatPct: 21 };
+          return '<div class="card"><div class="card-header"><h2 class="card-title">Sestavení vlastního zákona, daně & odvody</h2></div>' +
+            '<div class="grid-3" style="margin-bottom:12px;">' +
+              '<div class="kpi"><div class="kpi-label">Korporátní daň: <b class="mono">' + fmt(tx.corporatePct) + ' %</b></div><input type="range" min="10" max="32" step="0.5" value="' + tx.corporatePct + '" oninput="WR.setTaxParam(\'corporatePct\',this.value)"></div>' +
+              '<div class="kpi"><div class="kpi-label">Odvody firem/mezd: <b class="mono">' + fmt(tx.payrollPct) + ' %</b></div><input type="range" min="22" max="45" step="0.2" value="' + tx.payrollPct + '" oninput="WR.setTaxParam(\'payrollPct\',this.value)"></div>' +
+              '<div class="kpi"><div class="kpi-label">DPH: <b class="mono">' + fmt(tx.vatPct) + ' %</b></div><input type="range" min="12" max="27" step="1" value="' + tx.vatPct + '" oninput="WR.setTaxParam(\'vatPct\',this.value)"></div>' +
+            '</div>' +
+            '<div class="grid-2" style="margin-bottom:10px;">' +
+            '<div><label class="muted">Oblast</label><select id="law-area">' + ['Daně', 'Důchody', 'Zákoník práce', 'Bydlení', 'Migrace', 'Energetika', 'Obrana', 'Euro'].map(function (a) { return '<option ' + (state.law.area === a ? 'selected' : '') + '>' + a + '</option>'; }).join('') + '</select></div>' +
+            '<div><label class="muted">Parametr: <b class="mono">' + state.law.param + '</b></label><input id="law-param" type="range" min="5" max="50" value="' + state.law.param + '" oninput="state.law.param=Number(this.value);render();"></div></div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn amber" onclick="WR.lobbyLaw()">Koaliční vyjednávání (+12)</button><button class="btn primary" onclick="WR.voteLaw()">Hlasovat ve Sněmovně</button></div>' +
+            (lr ? '<div class="box vote-anim" style="margin-top:10px;"><b>Výsledek:</b> ' + lr.yes + '/200 (' + (lr.passed ? 'SCHVÁLENO' : 'ZAMÍTNUTO') + ') · Senát: ' + (lr.senate ? 'OK' : 'Vráceno') + ' · Hrad: ' + (lr.veto ? 'VETO' : 'Podepsáno') + ' · ÚS: OK</div>' : '') + '</div>';
+        }
+
+        if (state.activeTab === 'elections') {
+          var neg = state.meta.coalitionNegotiation;
+          var selSeats = neg ? state.parties.reduce(function (s, p) { return s + (neg.selected.indexOf(p.id) >= 0 ? p.seats : 0); }, 0) : seats;
+          return (neg ? '<div class="coalition-box"><div style="font-weight:800;color:#fde68a;">Povolební vyjednávání</div><div class="muted" style="margin:4px 0 10px;">' + escapeHtml(neg.note) + '</div>' +
+            (neg.isPlayerWinner ? '<div class="grid-3" style="margin-bottom:10px;">' + state.parties.map(function (p) {
+              var picked = neg.selected.indexOf(p.id) >= 0;
+              return '<div class="party-card ' + (picked ? 'active' : '') + '" onclick="WR.togglePartner(\'' + p.id + '\')"><b>' + escapeHtml(p.name) + '</b> <span class="mono">(' + p.seats + ')</span><div class="muted">' + (picked ? 'V koalici' : 'Kliknutím přidáte') + '</div></div>';
+            }).join('') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><span class="pill ' + (selSeats >= 101 ? 'ok' : 'warn') + '">' + selSeats + '/200</span>' +
+            '<button class="btn primary" onclick="WR.confirmCoalition(\'coalition\')">Koalice 101+</button><button class="btn amber" onclick="WR.confirmCoalition(\'minority\')">Menšinová</button>' +
+            '<button class="btn" onclick="WR.confirmCoalition(\'caretaker\')">Úřednická</button><button class="btn danger" onclick="WR.confirmCoalition(\'opposition\')">Opozice</button></div>'
+              : '<button class="btn primary" onclick="WR.confirmCoalition(\'opposition\')">Přijmout opozici</button>') + '</div>' : '') +
+            '<div class="card"><div class="card-header"><h2 class="card-title">Volby (5% uzávěrka, 200 mandátů)</h2><button class="btn amber sm" onclick="WR.triggerElection(\'Předčasné volby\')">Předčasné volby</button></div>' +
+            '<div class="grid-3">' + Object.keys(state.campaign.groups).map(function (g) {
+              var v = state.campaign.groups[g];
+              return '<div class="kpi"><div class="kpi-label">' + escapeHtml(g) + '</div><div class="kpi-val">' + v + ' %</div><div class="bar"><i style="width:' + v + '%"></i></div></div>';
+            }).join('') + '</div></div>';
+        }
+
+        if (state.activeTab === 'migration') {
+          var mig = state.migration;
+          var ukrModes = ['Přijmout vše', 'Dočasná ochrana', 'Výběrový režim', 'Odmítnout'];
+          var ukrFlow = mig.ukrainiansMode === 'Odmítnout' ? 0 : mig.ukrainiansIntake;
+          var asiaFlow = mig.asiaIntake || 0;
+          var totalMig = mig.slovaksIntake + ukrFlow + mig.euIntake + asiaFlow + mig.bilateralIntake;
+          var hs = state.healthStats;
+          var ws = state.walletScore;
+          return '<div class="grid-2"><div class="card"><div class="card-header"><h2 class="card-title">Migrace: Slováci, Ukrajinci, EU & Asie</h2><span class="mono cyan">' + totalMig.toLocaleString('cs-CZ') + '/rok</span></div>' +
+            '<div class="box"><div class="muted">Rozhodnutí o přijímání Ukrajinců</div><div class="seg-group">' +
+              ukrModes.map(function (rm) { return '<button type="button" class="seg-btn ' + (mig.ukrainiansMode === rm ? 'active' : '') + '" onclick="WR.setUkrMode(\'' + rm + '\')">' + rm + '</button>'; }).join('') +
+            '</div><div style="margin-top:8px;"><label class="muted">Ukrajinci / rok: <b class="mono">' + ukrFlow.toLocaleString('cs-CZ') + '</b></label><input type="range" min="0" max="120000" step="1000" value="' + mig.ukrainiansIntake + '" oninput="WR.setMigration(\'ukrainiansIntake\',this.value)"></div></div>' +
+            '<label class="muted">Slováci / rok: <b class="mono">' + mig.slovaksIntake.toLocaleString('cs-CZ') + '</b></label><input type="range" min="0" max="40000" step="500" value="' + mig.slovaksIntake + '" oninput="WR.setMigration(\'slovaksIntake\',this.value)">' +
+            '<label class="muted" style="display:block;margin-top:8px;">Asie (levnější pracovní síla, tlak na služby) / rok: <b class="mono">' + asiaFlow.toLocaleString('cs-CZ') + '</b></label><input type="range" min="0" max="60000" step="500" value="' + asiaFlow + '" oninput="WR.setMigration(\'asiaIntake\',this.value)">' +
+            '<label class="muted" style="display:block;margin-top:8px;">Ostatní státy EU / rok: <b class="mono">' + mig.euIntake.toLocaleString('cs-CZ') + '</b></label><input type="range" min="0" max="100000" step="1000" value="' + mig.euIntake + '" oninput="WR.setMigration(\'euIntake\',this.value)">' +
+            '<label class="muted" style="display:block;margin-top:8px;">Bilaterální pracovní víza / rok: <b class="mono">' + mig.bilateralIntake.toLocaleString('cs-CZ') + '</b></label><input type="range" min="0" max="60000" step="500" value="' + mig.bilateralIntake + '" oninput="WR.setMigration(\'bilateralIntake\',this.value)">' +
+            '<label class="muted" style="display:block;margin-top:8px;">Náborový kanál</label><select onchange="WR.setRecruitment(this.value)">' + ['Legální víza', 'Agentury', 'Šedý trh'].map(function (r) { return '<option ' + (mig.recruitment === r ? 'selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div>' +
+            '<div class="card"><div class="card-header"><h2 class="card-title">Demografie, zdravotnictví & účet u voličů</h2></div>' +
+            '<div class="grid-2"><div class="kpi"><div class="kpi-label">Trh práce (Asie/SK/UA)</div><div class="kpi-val ok">' + (totalMig > 35000 ? 'Levnější síla' : 'Napjatý') + '</div><div class="kpi-sub">Tlak na školy, bydlení a ordinace: ' + Math.round(clamp((asiaFlow + ukrFlow) / 1400, 12, 96)) + ' %</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Stárnutí & péče</div><div class="kpi-val warn">' + hs.elderCarePressure + ' %</div><div class="kpi-sub">Více důchodů a péče po letech</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Čekací lhůty / léky</div><div class="kpi-val">' + hs.waitIndex + '/100</div><div class="kpi-sub">Index léků: ' + hs.drugCostIndex + '</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Peněženka voliče</div><div class="kpi-val cyan">' + ws.netPayMood + '%</div><div class="kpi-sub">Doktor ' + ws.doctorAccessMood + '% · Kolony ' + ws.commuteMood + '% · Inflace ' + ws.inflationPain + '%</div></div></div>' +
+            '<div class="box" style="margin-top:12px;"><b>Tlaky skupin:</b> Důchodci tlačí na valorizaci a zdravotnictví, mladí na bydlení a nižší odvody, kraje na obchvaty a dopravu.</div></div></div>';
+        }
+
+        if (state.activeTab === 'eu') {
+          return '<div class="card"><div class="card-header"><h2 class="card-title">EU, Euro & porovnání s 10 evropskými státy</h2><span class="pill cyan">' + escapeHtml(m.euroStatus) + ' · EUR/CZK ' + fmt(m.eurCzkRate, 2) + '</span></div>' +
+            '<div class="grid-3" style="margin-bottom:12px;">' +
+            '<div class="kpi"><div class="kpi-label">Čerpání eurofondů</div><div class="kpi-val cyan">' + m.euFundsAbsorption + ' %</div><div class="kpi-sub">Riziko auditů: ' + m.euAuditRisk + ' %</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Maastricht — dluh</div><div class="kpi-val ' + (m.debtPctGdp <= 60 ? 'ok' : 'warn') + '">' + fmt(m.debtPctGdp) + ' % / 60 %</div></div>' +
+            '<div class="kpi"><div class="kpi-label">Maastricht — schodek</div><div class="kpi-val ' + (Math.abs(m.deficitPct) <= 3 ? 'ok' : 'warn') + '">' + fmt(m.deficitPct) + ' % / -3 %</div></div></div>' +
+            svgEuBars() +
+            '<table><thead><tr><th>Stát</th><th>Skupina</th><th>Měna</th><th>HDP %</th><th>Inflace %</th><th>Dluh %</th><th>Mzdy %</th></tr></thead><tbody>' +
+            '<tr style="background:rgba(56,189,248,0.14);"><td><b>Česko</b></td><td>Domácí</td><td class="mono">CZK</td><td class="mono">' + fmt(m.gdpGrowth) + '</td><td class="mono">' + fmt(m.inflation) + '</td><td class="mono">' + fmt(m.debtPctGdp) + '</td><td class="mono">' + fmt(d.avgWageDeltaPct) + '</td></tr>' +
+            EU_10_STATES.map(function (x) { return '<tr><td>' + x.name + '</td><td class="muted">' + x.group + '</td><td class="mono">' + x.euro + '</td><td class="mono">' + fmt(x.gdp) + '</td><td class="mono">' + fmt(x.inf) + '</td><td class="mono">' + fmt(x.debt) + '</td><td class="mono">' + fmt(x.wage) + '</td></tr>'; }).join('') +
+            '</tbody></table><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+            '<button class="btn primary" onclick="WR.setEuro(\'Přijetí eura spuštěno\')">Přijmout euro</button>' +
+            '<button class="btn ok" onclick="WR.setEuro(\'Vstup do ERM II\')">ERM II</button>' +
+            '<button class="btn amber" onclick="WR.setEuro(\'Odloženo\')">Odložit</button>' +
+            '<button class="btn danger" onclick="WR.setEuro(\'Zastaveno\')">Zastavit</button></div></div>';
+        }
+
+        if (state.activeTab === 'brands') {
+          var offers = state.fdiOffers || [];
+          return '<div class="card"><div class="card-header"><h2 class="card-title">Nabídky zahraničních investorů (FDI)</h2><span class="pill cyan">Závody & pracovní místa</span></div>' +
+            '<div class="grid-3" style="margin-bottom:14px;">' + offers.map(function (o) {
+              return '<div class="box"><b>' + escapeHtml(o.country) + ' · ' + escapeHtml(o.title) + '</b>' +
+                '<div class="muted" style="margin-top:4px;">Investice ' + o.investMld + ' mld. Kč · ' + o.jobs.toLocaleString('cs-CZ') + ' míst · daňové prázdniny ' + o.taxHolidayYrs + ' r.</div>' +
+                '<div style="margin-top:8px;">' + (o.accepted ? '<span class="pill ok">Přijato</span>' : '<button class="btn sm primary" onclick="WR.acceptFdiOffer(\'' + o.id + '\')">Přijmout nabídku</button>') + '</div></div>';
+            }).join('') + '</div></div>' +
+            '<div class="card"><div class="card-header"><h2 class="card-title">Značky, průmysl & privatizace</h2></div><div class="grid-2">' +
+            Object.keys(state.brands).map(function (name) {
+              var b = state.brands[name];
+              return '<div class="box"><div style="display:flex;justify-content:space-between;"><b>' + escapeHtml(name) + '</b><span class="mono">' + b.valueMld + ' mld. · ' + (b.sharePct != null ? b.sharePct : 100) + '% ČR</span></div>' +
+                '<div class="muted">' + escapeHtml(b.status) + ' · ' + escapeHtml(b.owner) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+                '<button class="btn sm primary" onclick="WR.brandAction(\'' + escapeHtml(name) + '\',\'invest\')">Investovat</button>' +
+                '<button class="btn sm" onclick="WR.brandAction(\'' + escapeHtml(name) + '\',\'sell_partial\')">Prodat 49 %</button>' +
+                '<button class="btn sm amber" onclick="WR.brandAction(\'' + escapeHtml(name) + '\',\'sell\')">Prodat 100 %</button>' +
+                '<button class="btn sm danger" onclick="WR.brandAction(\'' + escapeHtml(name) + '\',\'nationalize\')">Znárodnit / Odkoupit</button></div></div>';
+            }).join('') + '</div></div>';
+        }
+
+        if (state.activeTab === 'chronicle') {
+          return '<div class="card"><div class="card-header"><h2 class="card-title">Kronika, zpožděné efekty & odkaz</h2></div>' +
+            (state.delayed.length ? '<div class="box"><b>Fronta zpožděných efektů:</b> ' + state.delayed.map(function (x) { return '<span class="pill warn" style="margin:2px;">' + x.dueYear + ': ' + escapeHtml(x.text) + '</span>'; }).join('') + '</div>' : '') +
+            state.history.map(function (h) { return '<div class="log-row"><b>' + h.year + '</b> · <span class="muted">' + escapeHtml(h.type) + '</span> — ' + escapeHtml(h.text) + '</div>'; }).join('') + '</div>';
+        }
+
+        var arrow = m.capitalDelta > 0 ? '▲' : (m.capitalDelta < 0 ? '▼' : '■');
+        var sumB = totalBudget();
+        var ukrFlow = state.migration.ukrainiansMode === 'Odmítnout' ? 0 : state.migration.ukrainiansIntake;
+        var wsOv = state.walletScore;
+        return '<div class="grid-3" style="margin-bottom:14px;">' +
+          '<div class="headline"><div class="headline-src">Seriózní tisk</div><div class="headline-txt">' + escapeHtml(state.headlines.serious) + '</div></div>' +
+          '<div class="headline tabloid"><div class="headline-src">Bulvár / dezinformace</div><div class="headline-txt">' + escapeHtml(state.headlines.tabloid) + '</div></div>' +
+          '<div class="headline foreign"><div class="headline-src">Zahraničí</div><div class="headline-txt">' + escapeHtml(state.headlines.foreign) + '</div></div></div>' +
+          '<div class="card"><div class="card-header"><h2 class="card-title">Dashboard (' + c + ')</h2><span class="pill ' + (seats >= 101 ? 'ok' : 'bad') + '">' + (state.meta.inOpposition ? 'OPOZICE' : 'VLÁDA') + ' · ' + seats + '/200</span></div>' +
+          '<div class="grid-kpi"><div class="kpi"><div class="kpi-label">HDP</div><div class="kpi-val cyan">' + fmt(m.gdpGrowth) + ' %</div></div>' +
+          '<div class="kpi"><div class="kpi-label">Inflace</div><div class="kpi-val ' + (m.inflation > 6 ? 'bad' : 'ok') + '">' + fmt(m.inflation) + ' %</div></div>' +
+          '<div class="kpi"><div class="kpi-label">Saldo</div><div class="kpi-val">' + fmt(m.deficitPct) + ' % HDP</div></div>' +
+          '<div class="kpi"><div class="kpi-label">Dluh</div><div class="kpi-val">' + fmt(m.debtMld, 0) + ' mld. ' + c + '</div><div class="kpi-sub">' + fmt(m.debtPctGdp) + ' % · úrok ' + fmt(m.debtInterestPct) + ' %</div></div>' +
+          '<div class="kpi"><div class="kpi-label">Nezaměstnanost</div><div class="kpi-val">' + fmt(m.unemployment) + ' %</div></div>' +
+          '<div class="kpi"><div class="kpi-label">Politický kapitál</div><div class="kpi-val">' + fmt(m.politicalCapital, 0) + ' ' + arrow + '</div></div></div>' +
+          '<div style="margin-top:10px;">' + svgTrend() + '</div></div>' +
+          '<div class="grid-3" style="margin-bottom:14px;">' +
+            '<div class="kpi"><b>Rozpočet:</b> ' + fmt(sumB, 0) + ' mld. ' + c + ' <div class="kpi-sub">' + (state.budgetApproved ? 'Schváleno' : 'Provizorium') + ' · Příjmy ' + fmt(m.revenueMld, 0) + '</div></div>' +
+            '<div class="kpi"><b>Peněženka voličů:</b> Výplata ' + wsOv.netPayMood + '% · Doktor ' + wsOv.doctorAccessMood + '% <div class="kpi-sub">Kolony ' + wsOv.commuteMood + '% · Inflace ' + wsOv.inflationPain + '%</div></div>' +
+            '<div class="kpi"><b>ČNB, Euro & Migrace:</b> ' + fmt(state.cnb.repoRate) + ' % · ' + escapeHtml(m.euroStatus) + ' <div class="kpi-sub">SK ' + state.migration.slovaksIntake.toLocaleString('cs-CZ') + ' · UA ' + ukrFlow.toLocaleString('cs-CZ') + ' · Asie ' + (state.migration.asiaIntake || 0).toLocaleString('cs-CZ') + '</div></div>' +
+          '</div>' +
+          '<div class="card"><div class="card-header"><h2 class="card-title">Rozhodnutí kola</h2></div>' +
+          state.decisions.map(function (dec) {
+            var picked = state.picked[dec.id];
+            return '<div class="box"><b>' + escapeHtml(dec.title) + '</b><div class="muted">' + escapeHtml(dec.dilemma) + '</div><div class="opts">' +
+              dec.options.map(function (o) {
+                return '<button class="opt ' + (picked === o.id ? 'picked' : '') + '" onclick="WR.pickOption(\'' + dec.id + '\',\'' + o.id + '\')"><b>' + escapeHtml(o.label) + '</b><div class="muted">' + escapeHtml(o.effect) + '</div></button>';
+              }).join('') + '</div></div>';
+          }).join('') + '</div>' +
+          '<div class="card"><div class="card-header"><h3 class="card-title">Vlastní zásah</h3></div><div class="grid-3">' +
+          '<select id="custom-type"><option value="loan">Půjčka</option><option value="price_cap">Cenové stropy</option><option value="tax">Daně (+2 %)</option><option value="quota">Kvóta Asie</option><option value="deal">Koaliční obchod</option></select>' +
+          '<input id="custom-amt" type="number" value="40" min="5" max="300">' +
+          '<button class="btn amber" onclick="WR.customAction()">Provést zásah</button></div></div>';
+      }
+
+      function render() {
+        var app = document.getElementById('app');
+        if (!app) return;
+        try {
+          if (!state.started) { app.innerHTML = renderSetup(); return; }
+          var seats = coalitionSeats();
+          var c = curr();
+          var d = state.demo;
+          var led = seats >= 101 ? '' : (state.meta.inOpposition ? 'warn' : 'bad');
+          app.innerHTML =
+            '<div class="topbar"><div class="brand"><div class="led ' + led + '"></div><div><div class="brand-title">ČESKO: Hra o moc · ' + state.meta.year + '</div>' +
+            '<div class="brand-sub">' + escapeHtml(state.meta.playerName) + ' (' + escapeHtml(state.meta.playerPartyId) + ') · ' + escapeHtml(state.meta.difficulty) + ' · ' + escapeHtml(eraLabel(state.meta.year)) +
+            ' · Mzda: <b class="mono cyan">' + d.avgWage.toLocaleString('cs-CZ') + ' ' + c + '</b> · Důchod: <b class="mono">' + d.avgPension.toLocaleString('cs-CZ') + ' ' + c + '</b></div></div></div>' +
+            '<div class="top-actions"><button class="btn primary" onclick="WR.nextYear()">Další rok (' + (state.meta.year + 1) + ')</button>' +
+            '<button class="btn sm" onclick="WR.exportJson()">Export JSON</button><button class="btn sm" onclick="WR.triggerImport()">Import JSON</button>' +
+            '<button class="btn danger sm" onclick="WR.resetAll()">Reset uložená data (localStorage.clear)</button></div></div>' +
+            '<div class="tabs">' + TABS.map(function (t) { return '<button class="tab-btn ' + (state.activeTab === t.id ? 'active' : '') + '" onclick="WR.setTab(\'' + t.id + '\')">' + escapeHtml(t.label) + '</button>'; }).join('') + '</div>' +
+            (state.toast ? '<div class="toast"><div>' + escapeHtml(state.toast) + '</div><button class="btn sm" onclick="WR.toast(\'\')">OK</button></div>' : '') +
+            renderTab();
+        } catch (err) {
+          if (window.onerror) window.onerror(err.message, 'render()', 0, 0, err);
+        }
+      }
+
+      var imp = document.getElementById('json-import-file');
+      if (imp) {
+        imp.addEventListener('change', function (ev) {
+          var f = ev.target.files && ev.target.files[0];
+          if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            try {
+              var parsed = JSON.parse(String(r.result || '{}'));
+              if (!parsed || !parsed.meta || !parsed.macro) throw new Error('Neplatný JSON.');
+              state = Object.assign({}, createInitialState(), parsed, { version: SCHEMA_VERSION });
+              saveState(); state.toast = 'Hra importována.'; render();
+            } catch (e) { state.toast = 'Import selhal: ' + e.message; render(); }
+          };
+          r.readAsText(f);
+        });
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+      else render();
+    })();
+  </script>
+</body>
+</html>
